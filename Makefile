@@ -14,3 +14,6 @@ ci: imports lint test
 
 precommit-install:
 	pre-commit install
+
+smoke:
+	bash scripts/smoke.sh
