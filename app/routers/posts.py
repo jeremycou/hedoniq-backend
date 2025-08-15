@@ -395,3 +395,14 @@ def count_shares(
 ):
     total = db.query(models.Share).filter(models.Share.post_id == post_id).count()
     return {"post_id": post_id, "shares_count": total}
+
+
+@router.get("/{post_id}/likes/count", tags=["Posts"])
+def count_likes(post_id: int, db: Session = Depends(get_db)):
+    # Vérifier que le post existe
+    post = db.get(models.Post, post_id)
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+
+    total = db.query(models.Like).filter(models.Like.post_id == post_id).count()
+    return {"post_id": post_id, "likes_count": total}
