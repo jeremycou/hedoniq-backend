@@ -7,7 +7,7 @@ from typing import (
 )
 
 import aiofiles
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from sqlalchemy.orm import Session
 
 from app import models, schemas
@@ -645,3 +645,25 @@ def delete_comment(
 
 
 # --- end delete ---
+
+
+@router.delete(
+    "/posts/comments/{comment_id}",
+    status_code=204,
+    tags=["Posts"],
+    operation_id="delete_comment",
+)
+def delete_comment(
+    comment_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    c = db.get(models.Comment, comment_id)
+    if not c:
+        raise HTTPException(status_code=404, detail="Comment not found")
+    # Seul l'auteur du commentaire peut le supprimer (ajuste si besoin: auteur du post, admin, etc.)
+    if c.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not allowed")
+    db.delete(c)
+    db.commit()
+    return Response(status_code=204)
