@@ -3,6 +3,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title="Hedoniq API")
 
+from app.routers.health import router as health_router
+
+app.include_router(health_router)
+
 # CORS large en local (utile pour ton testeur HTML)
 app.add_middleware(
     CORSMiddleware,
