@@ -1,12 +1,14 @@
 from typing import List
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.database import get_db
 from app import models, schemas
 from app.auth import get_current_user
+from app.database import get_db
 
 router = APIRouter(prefix="/reports", tags=["reports"])
+
 
 @router.post("", response_model=schemas.ReportOut, status_code=status.HTTP_201_CREATED)
 def create_report(
@@ -15,7 +17,9 @@ def create_report(
     user: models.User = Depends(get_current_user),
 ):
     if not payload.post_id and not payload.reported_user_id:
-        raise HTTPException(status_code=422, detail="Provide post_id or reported_user_id")
+        raise HTTPException(
+            status_code=422, detail="Provide post_id or reported_user_id"
+        )
 
     if payload.post_id:
         post = db.query(models.Post).get(payload.post_id)
@@ -39,6 +43,7 @@ def create_report(
     db.refresh(rep)
     return rep
 
+
 @router.get("", response_model=List[schemas.ReportOut])
 def list_my_reports(
     db: Session = Depends(get_db),
@@ -50,6 +55,7 @@ def list_my_reports(
         .order_by(models.Report.created_at.desc())
         .all()
     )
+
 
 @router.get("/{report_id}", response_model=schemas.ReportOut)
 def get_report(

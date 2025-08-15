@@ -1,14 +1,14 @@
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import List, Optional
-from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app.auth import get_current_user
 from app import models, schemas
+from app.auth import get_current_user
+from app.database import get_db
 
 MEDIA_DIR = os.getenv("MEDIA_DIR", "media")
 Path(MEDIA_DIR).mkdir(parents=True, exist_ok=True)
@@ -16,8 +16,10 @@ Path(os.path.join(MEDIA_DIR, "stories")).mkdir(parents=True, exist_ok=True)
 
 router = APIRouter(prefix="/stories", tags=["Stories"])
 
+
 def _media_url(path: str) -> str:
     return f"/media/{path}"
+
 
 # Créer une story (image/vidéo) + caption optionnelle + durée
 @router.post("", response_model=schemas.StoryOut)
@@ -55,11 +57,19 @@ def create_story(
         expires_at=s.expires_at,
     )
 
+
 # Lister toutes les stories non expirées (feed)
 @router.get("", response_model=List[schemas.StoryOut])
-def list_stories(db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
+def list_stories(
+    db: Session = Depends(get_db), user: models.User = Depends(get_current_user)
+):
     now = datetime.now(tz=timezone.utc)
-    stories = db.query(models.Story).filter(models.Story.expires_at > now).order_by(models.Story.created_at.desc()).all()
+    stories = (
+        db.query(models.Story)
+        .filter(models.Story.expires_at > now)
+        .order_by(models.Story.created_at.desc())
+        .all()
+    )
     return [
         schemas.StoryOut(
             id=s.id,
@@ -68,13 +78,22 @@ def list_stories(db: Session = Depends(get_db), user: models.User = Depends(get_
             caption=s.caption,
             created_at=s.created_at,
             expires_at=s.expires_at,
-        ) for s in stories
+        )
+        for s in stories
     ]
+
 
 # Mes stories
 @router.get("/me", response_model=List[schemas.StoryOut])
-def my_stories(db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
-    stories = db.query(models.Story).filter(models.Story.user_id == user.id).order_by(models.Story.created_at.desc()).all()
+def my_stories(
+    db: Session = Depends(get_db), user: models.User = Depends(get_current_user)
+):
+    stories = (
+        db.query(models.Story)
+        .filter(models.Story.user_id == user.id)
+        .order_by(models.Story.created_at.desc())
+        .all()
+    )
     return [
         schemas.StoryOut(
             id=s.id,
@@ -83,13 +102,23 @@ def my_stories(db: Session = Depends(get_db), user: models.User = Depends(get_cu
             caption=s.caption,
             created_at=s.created_at,
             expires_at=s.expires_at,
-        ) for s in stories
+        )
+        for s in stories
     ]
+
 
 # Supprimer une de mes stories
 @router.delete("/{story_id}")
-def delete_story(story_id: int, db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
-    s = db.query(models.Story).filter(models.Story.id == story_id, models.Story.user_id == user.id).first()
+def delete_story(
+    story_id: int,
+    db: Session = Depends(get_db),
+    user: models.User = Depends(get_current_user),
+):
+    s = (
+        db.query(models.Story)
+        .filter(models.Story.id == story_id, models.Story.user_id == user.id)
+        .first()
+    )
     if not s:
         raise HTTPException(status_code=404, detail="Story not found")
     # Optionnel: supprimer le fichier média

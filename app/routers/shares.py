@@ -1,12 +1,14 @@
 from typing import List
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.database import get_db
 from app import models, schemas
 from app.auth import get_current_user
+from app.database import get_db
 
 router = APIRouter(prefix="/shares", tags=["shares"])
+
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_share(
@@ -31,6 +33,7 @@ def create_share(
     db.commit()
     return {"shared": True}
 
+
 @router.delete("/{post_id}")
 def delete_share(
     post_id: int,
@@ -44,6 +47,7 @@ def delete_share(
     db.commit()
     return {"shared": False, "removed": True}
 
+
 @router.get("", response_model=List[schemas.ShareOut])
 def list_my_shares(
     db: Session = Depends(get_db),
@@ -56,6 +60,7 @@ def list_my_shares(
         .all()
     )
 
+
 @router.get("/{post_id}")
 def is_shared(
     post_id: int,
@@ -63,9 +68,7 @@ def is_shared(
     user: models.User = Depends(get_current_user),
 ):
     mine = (
-        db.query(models.Share)
-        .filter_by(user_id=user.id, post_id=post_id)
-        .first()
+        db.query(models.Share).filter_by(user_id=user.id, post_id=post_id).first()
         is not None
     )
     count = db.query(models.Share).filter_by(post_id=post_id).count()

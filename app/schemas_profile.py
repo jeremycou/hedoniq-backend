@@ -1,12 +1,15 @@
 from datetime import date, datetime
 from typing import Optional
+
 from pydantic import BaseModel, ConfigDict
+
 
 class ProfileUpdate(BaseModel):
     display_name: Optional[str] = None
     bio: Optional[str] = None
     birthdate: Optional[date] = None
     location: Optional[str] = None
+
 
 class ProfileOut(BaseModel):
     id: int

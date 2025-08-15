@@ -1,12 +1,14 @@
 from typing import List
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.database import get_db
 from app import models, schemas
 from app.auth import get_current_user
+from app.database import get_db
 
 router = APIRouter(prefix="/bookmarks", tags=["bookmarks"])
+
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def add_bookmark(
@@ -31,6 +33,7 @@ def add_bookmark(
     db.commit()
     return {"bookmarked": True}
 
+
 @router.delete("/{post_id}")
 def remove_bookmark(
     post_id: int,
@@ -44,6 +47,7 @@ def remove_bookmark(
     db.commit()
     return {"bookmarked": False, "removed": True}
 
+
 @router.get("", response_model=List[schemas.BookmarkOut])
 def list_bookmarks(
     db: Session = Depends(get_db),
@@ -56,6 +60,7 @@ def list_bookmarks(
         .all()
     )
 
+
 @router.get("/{post_id}")
 def is_bookmarked(
     post_id: int,
@@ -63,9 +68,7 @@ def is_bookmarked(
     user: models.User = Depends(get_current_user),
 ):
     exists = (
-        db.query(models.Bookmark)
-        .filter_by(user_id=user.id, post_id=post_id)
-        .first()
+        db.query(models.Bookmark).filter_by(user_id=user.id, post_id=post_id).first()
         is not None
     )
     return {"bookmarked": exists}

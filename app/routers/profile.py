@@ -2,10 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app import models, schemas
-from app.database import get_db
 from app.auth import get_current_user
+from app.database import get_db
 
 router = APIRouter(prefix="/profile", tags=["Profile"])
+
 
 @router.get("/me", response_model=schemas.ProfileOut)
 def get_my_profile(
@@ -13,7 +14,11 @@ def get_my_profile(
     current_user: models.User = Depends(get_current_user),
 ):
     try:
-        prof = db.query(models.Profile).filter(models.Profile.user_id == current_user.id).first()
+        prof = (
+            db.query(models.Profile)
+            .filter(models.Profile.user_id == current_user.id)
+            .first()
+        )
         if not prof:
             prof = models.Profile(user_id=current_user.id)
             db.add(prof)
@@ -24,6 +29,7 @@ def get_my_profile(
         print("PROFILE /me ERROR:", repr(e))
         raise HTTPException(status_code=500, detail=f"PROFILE_ERROR: {e}")
 
+
 @router.put("", response_model=schemas.ProfileOut)
 def update_profile(
     payload: schemas.ProfileUpdate,
@@ -31,7 +37,11 @@ def update_profile(
     current_user: models.User = Depends(get_current_user),
 ):
     try:
-        prof = db.query(models.Profile).filter(models.Profile.user_id == current_user.id).first()
+        prof = (
+            db.query(models.Profile)
+            .filter(models.Profile.user_id == current_user.id)
+            .first()
+        )
         if not prof:
             prof = models.Profile(user_id=current_user.id)
             db.add(prof)
