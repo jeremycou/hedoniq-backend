@@ -1,15 +1,7 @@
-from datetime import (
-    date,
-    datetime,  # ok si déjà importé plus haut  # ok si déjà importé  # OK si déjà importé plus haut
-)
-from typing import (
-    Optional,  # (au cas où l'import n'est pas déjà présent en haut)  # ok si déjà importé plus haut  # OK si déjà importé plus haut
-)
+from datetime import date, datetime
+from typing import Optional
 
-from pydantic import (
-    BaseModel,  # ok si déjà importé  # OK si déjà importé plus haut
-    EmailStr,
-)
+from pydantic import BaseModel, ConfigDict, EmailStr
 
 
 class ProfileUpdate(BaseModel):
@@ -30,8 +22,7 @@ class ProfileOut(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class UserSignup(BaseModel):
@@ -83,8 +74,7 @@ class PostOut(BaseModel):
     likes_count: Optional[int] = 0
     comments_count: Optional[int] = 0
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ---------- Likes / Bookmarks ----------
@@ -109,8 +99,7 @@ class CommentOut(BaseModel):
     user_id: int
     post_id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ---------- Stories ----------
@@ -127,8 +116,7 @@ class StoryOut(BaseModel):
     created_at: datetime
     expires_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ---------- (optionnel) Shares ----------
@@ -137,8 +125,7 @@ class ShareOut(BaseModel):
     post_id: int
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ---------- Alias rétro-compat pour auth.py ----------
@@ -172,8 +159,7 @@ class ReportOut(BaseModel):
     status: str
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ---------- Bookmarks ----------
@@ -189,8 +175,7 @@ class BookmarkOut(BaseModel):
     post_id: int
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ====== /Users/jeremy/Library/Mobile Documents/com~apple~CloudDocs/hedoniq back/hedoniq-backend/app/schemas.py ======
@@ -207,8 +192,7 @@ class ShareOut(BaseModel):
     post_id: int
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ---------- Profile ----------
@@ -232,8 +216,7 @@ class ProfileOut(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ProfileCreate(BaseModel):
