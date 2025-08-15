@@ -36,3 +36,16 @@ db-down:
 
 db-stamp:
 	alembic stamp head
+
+# --- DB / Alembic ---
+alembic-rev: ## Génère une révision (utiliser: make alembic-rev m="message")
+	alembic -c alembic.ini revision -m "$(m)" --autogenerate
+
+alembic-up: ## Upgrade vers head
+	alembic -c alembic.ini upgrade head
+
+alembic-down: ## Downgrade d'un cran
+	alembic -c alembic.ini downgrade -1
+
+db-reset: ## Reset dev.db et applique head
+	rm -f dev.db && alembic -c alembic.ini upgrade head
