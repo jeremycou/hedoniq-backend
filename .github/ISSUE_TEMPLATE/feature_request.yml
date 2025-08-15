@@ -1,0 +1,10 @@
+name: Feature
+description: Proposer une amélioration
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes: { label: Besoin }
+  - type: textarea
+    id: solution
+    attributes: { label: Solution proposée }
