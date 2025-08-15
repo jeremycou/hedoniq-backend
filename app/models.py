@@ -1,9 +1,13 @@
+from datetime import datetime
+
 from sqlalchemy import (
     Column,
+    Date,
     DateTime,
     ForeignKey,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     func,
 )
@@ -12,7 +16,6 @@ from sqlalchemy.orm import relationship
 from app.database import Base
 
 
-# --- Utilisateur ---
 class User(Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True, index=True)
@@ -122,11 +125,6 @@ class Story(Base):
     expires_at = Column(
         DateTime(timezone=True), nullable=False
     )  # ---------- Profile (ultra simple) ----------
-
-
-from datetime import datetime
-
-from sqlalchemy import Column, Date, DateTime, ForeignKey, Integer, String, Text
 
 
 class Profile(Base):

@@ -1,7 +1,15 @@
-from datetime import date, datetime
-from typing import Optional
+from datetime import (
+    date,
+    datetime,  # ok si déjà importé plus haut  # ok si déjà importé  # OK si déjà importé plus haut
+)
+from typing import (
+    Optional,  # (au cas où l'import n'est pas déjà présent en haut)  # ok si déjà importé plus haut  # OK si déjà importé plus haut
+)
 
-from pydantic import BaseModel, EmailStr
+from pydantic import (
+    BaseModel,  # ok si déjà importé  # OK si déjà importé plus haut
+    EmailStr,
+)
 
 
 class ProfileUpdate(BaseModel):
@@ -139,7 +147,6 @@ class UserCreate(UserSignup):
 
 
 # ---------- Shares (réponse toggle/partage) ----------
-from typing import Optional  # (au cas où l'import n'est pas déjà présent en haut)
 
 
 class ShareResponse(BaseModel):
@@ -149,8 +156,6 @@ class ShareResponse(BaseModel):
 
 
 # ---------- Reports (signalements) ----------
-from datetime import datetime  # ok si déjà importé plus haut
-from typing import Optional  # ok si déjà importé plus haut
 
 
 class ReportCreate(BaseModel):
@@ -172,10 +177,6 @@ class ReportOut(BaseModel):
 
 
 # ---------- Bookmarks ----------
-from datetime import datetime  # ok si déjà importé
-from typing import Optional  # ok si déjà importé plus haut
-
-from pydantic import BaseModel  # ok si déjà importé
 
 
 class BookmarkCreate(BaseModel):
@@ -194,10 +195,6 @@ class BookmarkOut(BaseModel):
 
 # ====== /Users/jeremy/Library/Mobile Documents/com~apple~CloudDocs/hedoniq back/hedoniq-backend/app/schemas.py ======
 # ---------- Shares (création/liste) ----------
-from datetime import datetime  # OK si déjà importé plus haut
-from typing import Optional  # OK si déjà importé plus haut
-
-from pydantic import BaseModel  # OK si déjà importé plus haut
 
 
 class ShareCreate(BaseModel):
@@ -215,10 +212,6 @@ class ShareOut(BaseModel):
 
 
 # ---------- Profile ----------
-from datetime import date
-from typing import Optional
-
-from pydantic import BaseModel
 
 
 class ProfileUpdate(BaseModel):
