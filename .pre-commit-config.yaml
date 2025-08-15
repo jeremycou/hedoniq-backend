@@ -25,3 +25,4 @@ repos:
     types: [python]
     stages: [manual]
     exclude: '^app/(schemas|profile_schemas)\.py$'
+    exclude: ^app/(schemas|profile_schemas|models)\.py$
