@@ -8,7 +8,7 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 # Load .env if present
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./hedoniq.db")
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///hedoniq.db")
 MEDIA_DIR = os.getenv("MEDIA_DIR", "media")
 
 # Ensure media directory exists
