@@ -7,7 +7,6 @@ select = ["E", "F", "I"]
 ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
-"app/main.py" = ["E402"]
 "app/models.py" = ["E402"]
 "app/routers/posts.py" = ["F811", "F841", "E402", "E702"]
 "app/schemas.py" = ["E402", "F811"]
