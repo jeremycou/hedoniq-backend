@@ -494,3 +494,47 @@ def count_likes(post_id: int, db: Session = Depends(get_db)):
 def count_bookmarks(post_id: int, db: Session = Depends(get_db)):
     total = db.query(models.Bookmark).filter(models.Bookmark.post_id == post_id).count()
     return {"post_id": post_id, "bookmarks_count": total}
+
+
+@router.get("/feed", tags=["Posts"], operation_id="posts_feed_v1")
+def get_feed(
+    offset: int = 0,
+    limit: int = 20,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    """Feed minimal: derniers posts + compteurs + statut like pour l'utilisateur courant."""
+    limit = max(1, min(100, limit))
+    posts = (
+        db.query(models.Post)
+        .order_by(models.Post.created_at.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
+    items = []
+    for p in posts:
+        likes_count = db.query(models.Like).filter(models.Like.post_id == p.id).count()
+        bookmarks_count = (
+            db.query(models.Bookmark).filter(models.Bookmark.post_id == p.id).count()
+        )
+        is_liked = (
+            db.query(models.Like)
+            .filter(models.Like.post_id == p.id, models.Like.user_id == current_user.id)
+            .first()
+            is not None
+        )
+        items.append(
+            {
+                "id": p.id,
+                "content": getattr(p, "content", None),
+                "image_url": getattr(p, "image_url", None),
+                "created_at": p.created_at,
+                "author_id": getattr(p, "user_id", None),
+                "likes_count": likes_count,
+                "bookmarks_count": bookmarks_count,
+                "is_liked": is_liked,
+            }
+        )
+    return items
