@@ -415,3 +415,34 @@ def count_bookmarks(post_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Post not found")
     total = db.query(models.Bookmark).filter(models.Bookmark.post_id == post_id).count()
     return {"post_id": post_id, "bookmarks_count": total}
+
+
+@router.get(
+    "/{post_id}/is_bookmarked", response_model=schemas.BookmarkResponse, tags=["Posts"]
+)
+def is_post_bookmarked_by_me(
+    post_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    # Vérifier que le post existe
+    post = db.query(models.Post).filter(models.Post.id == post_id).first()
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+
+    # Est-ce que l'utilisateur courant a déjà bookmarké ?
+    my_bm = (
+        db.query(models.Bookmark)
+        .filter(
+            models.Bookmark.post_id == post_id,
+            models.Bookmark.user_id == current_user.id,
+        )
+        .first()
+    )
+    # Compteur global
+    total = db.query(models.Bookmark).filter(models.Bookmark.post_id == post_id).count()
+
+    return schemas.BookmarkResponse(
+        bookmarked=bool(my_bm),
+        bookmarks_count=total,
+    )
