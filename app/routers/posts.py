@@ -1,7 +1,10 @@
 import os
 import uuid
 from datetime import datetime
-from typing import List, Optional
+from typing import (
+    List,  # OK même si pas en haut du fichier
+    Optional,
+)
 
 import aiofiles
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -324,7 +327,6 @@ def report_post(
 
 
 # --- Shares: listing + "is_shared" ---
-from typing import List  # OK même si pas en haut du fichier
 
 
 @router.get("/{post_id}/shares", response_model=List[schemas.ShareOut], tags=["Posts"])
