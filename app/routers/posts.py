@@ -1,18 +1,17 @@
-from typing import Optional
-from pathlib import Path
-import time
-from datetime import datetime
 import os
+import time
 import uuid
+from datetime import datetime
+from pathlib import Path
 from typing import List, Optional
 
 import aiofiles
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
-from app.database import get_db
 from app import models, schemas
 from app.auth import get_current_user
+from app.database import get_db
 
 router = APIRouter(prefix="/posts", tags=["Posts"])
 
@@ -22,11 +21,13 @@ MEDIA_URL_PREFIX = "/media/posts"
 
 # ---------- Helpers ----------
 
+
 def _media_url_from_path(path: Optional[str]) -> Optional[str]:
     if not path:
         return None
     name = path.split("/")[-1] if "/" in path else path
     return f"{MEDIA_URL_PREFIX}/{name}"
+
 
 async def _save_upload(file: UploadFile) -> str:
     os.makedirs(MEDIA_ROOT, exist_ok=True)
@@ -43,6 +44,7 @@ async def _save_upload(file: UploadFile) -> str:
             await out.write(chunk)
     return f"posts/{name}"
 
+
 def _parse_dt(s: Optional[str]) -> Optional[datetime]:
     if not s:
         return None
@@ -53,6 +55,7 @@ def _parse_dt(s: Optional[str]) -> Optional[datetime]:
             status_code=422,
             detail=f"Bad datetime format: '{s}'. Use ISO 8601 (ex: 2025-08-14T10:00:00)",
         )
+
 
 def _post_to_out(p: models.Post) -> dict:
     return {
@@ -77,22 +80,21 @@ def _post_to_out(p: models.Post) -> dict:
 
 # ---------- Endpoints ----------
 
+
 @router.post("", response_model=schemas.PostOut)
 async def create_post(
     content: str = Form(...),
     file: Optional[UploadFile] = File(None),
-
     # champs optionnels pour types avancés
     post_type: str = Form("text"),
     start_at: Optional[str] = Form(None),
     end_at: Optional[str] = Form(None),
     location_text: Optional[str] = Form(None),
     destination_text: Optional[str] = Form(None),
-    venue_type: Optional[str] = Form(None),   # "club" | "sauna"
+    venue_type: Optional[str] = Form(None),  # "club" | "sauna"
     venue_name: Optional[str] = Form(None),
     city: Optional[str] = Form(None),
     country: Optional[str] = Form(None),
-
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
@@ -129,8 +131,12 @@ def list_posts(
 ):
     posts = db.query(models.Post).order_by(models.Post.created_at.desc()).all()
     for p in posts:
-        p._likes_count = db.query(models.Like).filter(models.Like.post_id == p.id).count()
-        p._comments_count = db.query(models.Comment).filter(models.Comment.post_id == p.id).count()
+        p._likes_count = (
+            db.query(models.Like).filter(models.Like.post_id == p.id).count()
+        )
+        p._comments_count = (
+            db.query(models.Comment).filter(models.Comment.post_id == p.id).count()
+        )
     return [_post_to_out(p) for p in posts]
 
 
@@ -144,9 +150,11 @@ def toggle_like(
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
 
-    like = db.query(models.Like).filter(
-        models.Like.post_id == post_id, models.Like.user_id == current_user.id
-    ).first()
+    like = (
+        db.query(models.Like)
+        .filter(models.Like.post_id == post_id, models.Like.user_id == current_user.id)
+        .first()
+    )
 
     if like:
         db.delete(like)
@@ -173,7 +181,9 @@ def add_comment(
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
 
-    c = models.Comment(post_id=post_id, user_id=current_user.id, content=payload.content)
+    c = models.Comment(
+        post_id=post_id, user_id=current_user.id, content=payload.content
+    )
     db.add(c)
     db.commit()
     db.refresh(c)
@@ -225,9 +235,14 @@ def toggle_bookmark(
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
 
-    bm = db.query(models.Bookmark).filter(
-        models.Bookmark.post_id == post_id, models.Bookmark.user_id == current_user.id
-    ).first()
+    bm = (
+        db.query(models.Bookmark)
+        .filter(
+            models.Bookmark.post_id == post_id,
+            models.Bookmark.user_id == current_user.id,
+        )
+        .first()
+    )
 
     if bm:
         db.delete(bm)
@@ -253,9 +268,13 @@ def toggle_share(
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
 
-    existing = db.query(models.Share).filter(
-        models.Share.post_id == post_id, models.Share.user_id == current_user.id
-    ).first()
+    existing = (
+        db.query(models.Share)
+        .filter(
+            models.Share.post_id == post_id, models.Share.user_id == current_user.id
+        )
+        .first()
+    )
 
     share_id = None
     if existing:
@@ -304,8 +323,11 @@ def report_post(
         "status": obj.status,
         "created_at": obj.created_at,
     }
+
+
 # --- Shares: listing + "is_shared" ---
 from typing import List  # OK même si pas en haut du fichier
+
 
 @router.get("/{post_id}/shares", response_model=List[schemas.ShareOut], tags=["Posts"])
 def list_post_shares(
@@ -331,7 +353,9 @@ def list_post_shares(
     return shares
 
 
-@router.get("/{post_id}/is_shared", response_model=schemas.ShareResponse, tags=["Posts"])
+@router.get(
+    "/{post_id}/is_shared", response_model=schemas.ShareResponse, tags=["Posts"]
+)
 def is_post_shared_by_me(
     post_id: int,
     db: Session = Depends(get_db),
@@ -361,6 +385,7 @@ def is_post_shared_by_me(
         share_id=my_share.id if my_share else None,
     )
 
+
 # ----- Shares count endpoint -----
 @router.get("/{post_id}/shares/count", tags=["Posts"])
 def count_shares(
@@ -370,6 +395,7 @@ def count_shares(
 ):
     total = db.query(models.Share).filter(models.Share.post_id == post_id).count()
     return {"post_id": post_id, "shares_count": total}
+
 
 @router.post("", tags=["Posts"])
 def create_post(
@@ -393,11 +419,17 @@ def create_post(
     media_url = None
     if file is not None:
         allowed = {
-            "image/jpeg", "image/png", "image/webp",
-            "video/mp4", "video/quicktime", "video/webm"
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "video/mp4",
+            "video/quicktime",
+            "video/webm",
         }
         if file.content_type not in allowed:
-            raise HTTPException(status_code=415, detail=f"Type non supporté: {file.content_type}")
+            raise HTTPException(
+                status_code=415, detail=f"Type non supporté: {file.content_type}"
+            )
 
         # /media/posts à la racine du projet
         base_dir = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
@@ -434,6 +466,7 @@ def create_post(
         "comments_count": 0,
     }
 
+
 @router.post("", tags=["Posts"])
 def create_post(
     content: str = Form(...),
@@ -443,21 +476,30 @@ def create_post(
     current_user: models.User = Depends(get_current_user),
 ):
     from datetime import datetime
+
     # Vérif de la date optionnelle
     if scheduled_at:
         try:
             _ = datetime.fromisoformat(scheduled_at)
         except ValueError:
-            raise HTTPException(status_code=400, detail="Bad datetime format: 'YYYY-MM-DDThh:mm:ss'")
+            raise HTTPException(
+                status_code=400, detail="Bad datetime format: 'YYYY-MM-DDThh:mm:ss'"
+            )
 
     media_url = None
     if file is not None:
         allowed = {
-            "image/jpeg","image/png","image/webp",
-            "video/mp4","video/quicktime","video/webm"
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "video/mp4",
+            "video/quicktime",
+            "video/webm",
         }
         if file.content_type not in allowed:
-            raise HTTPException(status_code=415, detail=f"Type non supporté: {file.content_type}")
+            raise HTTPException(
+                status_code=415, detail=f"Type non supporté: {file.content_type}"
+            )
 
         base_dir = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
         media_dir = os.path.join(base_dir, "media", "posts")
@@ -476,7 +518,9 @@ def create_post(
         media_url=media_url,
         created_at=datetime.utcnow(),
     )
-    db.add(obj); db.commit(); db.refresh(obj)
+    db.add(obj)
+    db.commit()
+    db.refresh(obj)
     return {
         "id": obj.id,
         "content": obj.content,

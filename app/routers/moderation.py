@@ -1,12 +1,16 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from app.database import get_db
+
 from app import models, schemas
 from app.auth import get_current_user
+from app.database import get_db
 
 router = APIRouter(prefix="/reports", tags=["Moderation"])
 
-@router.post("", response_model=schemas.ReportOut, summary="Créer un signalement (post ou user)")
+
+@router.post(
+    "", response_model=schemas.ReportOut, summary="Créer un signalement (post ou user)"
+)
 def create_report(
     payload: schemas.ReportCreate,
     db: Session = Depends(get_db),
@@ -18,7 +22,11 @@ def create_report(
         if not post:
             raise HTTPException(status_code=404, detail="Post not found")
     if payload.reported_user_id:
-        reported = db.query(models.User).filter(models.User.id == payload.reported_user_id).first()
+        reported = (
+            db.query(models.User)
+            .filter(models.User.id == payload.reported_user_id)
+            .first()
+        )
         if not reported:
             raise HTTPException(status_code=404, detail="User to report not found")
 
@@ -34,10 +42,16 @@ def create_report(
     db.refresh(obj)
     return obj
 
+
 @router.get("/me", summary="Mes signalements", response_model=list[schemas.ReportOut])
 def my_reports(
     db: Session = Depends(get_db),
     user: models.User = Depends(get_current_user),
 ):
-    items = db.query(models.Report).filter(models.Report.reporter_id == user.id).order_by(models.Report.id.desc()).all()
+    items = (
+        db.query(models.Report)
+        .filter(models.Report.reporter_id == user.id)
+        .order_by(models.Report.id.desc())
+        .all()
+    )
     return items
