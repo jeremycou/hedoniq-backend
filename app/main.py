@@ -62,3 +62,11 @@ def routes():
 @app.get("/healthz")
 def healthz():
     return {"ok": True}
+
+
+@app.get("/version", tags=["Meta"])
+def version():
+    """
+    Simple endpoint de meta: retourne la version backend.
+    """
+    return {"version": "0.1.0"}
