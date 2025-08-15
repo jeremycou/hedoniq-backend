@@ -1,9 +1,13 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.auth import router as auth_router
+from app.routers.health import router as health_router
+from app.routers.posts import router as posts_router
+from app.routers.profile import router as profile_router
+
 app = FastAPI(title="Hedoniq API")
 
-from app.routers.health import router as health_router
 
 app.include_router(health_router)
 
@@ -30,9 +34,6 @@ async def auth_cookie_to_header_for_swagger(request: Request, call_next):
 
 
 # --- IMPORTS DIRECTS, SANS TRY/EXCEPT : plus robuste et visible dans /docs ---
-from app.auth import router as auth_router
-from app.routers.posts import router as posts_router
-from app.routers.profile import router as profile_router
 
 # ajoute-les autres si besoin :
 # from app.routers.stories import router as stories_router
