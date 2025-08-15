@@ -224,3 +224,26 @@ class ProfileCreate(BaseModel):
     bio: Optional[str] = None
     birthdate: Optional[date] = None
     location: Optional[str] = None
+
+
+# ----------------- Feed schema -----------------
+from datetime import datetime
+from typing import Optional
+
+
+class FeedItem(BaseModel):
+    id: int
+    content: str
+    created_at: datetime
+    author_id: int
+    image_url: Optional[str] = None
+
+    likes_count: int = 0
+    bookmarks_count: int = 0
+    comments_count: int = 0
+
+    is_liked: bool = False
+    is_bookmarked: bool = False
+
+    # pour compat Pydantic v2 (lecture depuis ORM si besoin)
+    model_config = ConfigDict(from_attributes=True)
