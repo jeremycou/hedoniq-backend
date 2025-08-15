@@ -1,44 +1,38 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BASE="${BASE:-http://127.0.0.1:8000}"
-EMAIL="demo$(date +%s)@example.com"
-PASS="hedoniq123!"
-JSON=$(printf '{"email":"%s","password":"%s"}' "$EMAIL" "$PASS")
+API="http://127.0.0.1:8000"
 
-command -v jq >/dev/null || { echo "❌ jq manquant (brew install jq)"; exit 1; }
-code=$(curl -s -o /dev/null -w "%{http_code}" "$BASE/health" || true)
-[ "$code" = "200" ] || { echo "❌ API pas dispo sur $BASE (code $code)."; exit 1; }
+echo "==> Health"
+curl -sS "$API/health" | python3 -m json.tool
 
-echo "➡️  BASE=$BASE"
-echo "➡️  EMAIL=$EMAIL"
+echo "==> Login demo1"
+TOKEN="$(curl -sS -X POST "$API/auth/login" -H 'Content-Type: application/json' \
+  --data '{"email":"demo1@example.com","password":"demo1234!"}' \
+  | python3 -c 'import sys,json; print(json.load(sys.stdin).get("access_token",""))')"
+if [[ -z "$TOKEN" ]]; then echo "Token vide ❌"; exit 1; fi
+echo "Token OK: ${TOKEN:0:16}..."
 
-# Signup (idempotent)
-curl -s -o /dev/null -w "signup:%{http_code}\n" \
-  -H 'Content-Type: application/json' -d "$JSON" \
-  "$BASE/auth/signup" || true
+echo "==> Créer un post"
+POST_JSON="$(curl -sS -L -X POST "$API/posts" -H "Authorization: Bearer $TOKEN" -F 'content=Ping smoke 🟢')"
+echo "$POST_JSON" | python3 -m json.tool
+POST_ID="$(echo "$POST_JSON" | python3 -c 'import sys,json; print(json.load(sys.stdin)["id"])')"
+echo "POST_ID=$POST_ID"
 
-# Login → token
-RAW=$(curl -s -H 'Content-Type: application/json' -d "$JSON" "$BASE/auth/login" || true)
-echo "login:"; echo "$RAW" | jq . || echo "$RAW"
-TOKEN=$(echo "$RAW" | jq -r '.access_token // .token // .jwt // .accessToken // empty')
-[ -n "$TOKEN" ] || { echo "❌ Pas de token reçu."; exit 1; }
+echo "==> Feed"
+curl -sS -H "Authorization: Bearer $TOKEN" "$API/posts/feed?offset=0&limit=3" | python3 -m json.tool
 
-auth() { curl -s -H "Authorization: Bearer $TOKEN" "$@"; }
+echo "==> Like + count"
+curl -sS -X POST "$API/posts/${POST_ID}/like" -H "Authorization: Bearer $TOKEN" | python3 -m json.tool
+curl -sS "$API/posts/${POST_ID}/likes/count" -H "Authorization: Bearer $TOKEN" | python3 -m json.tool
 
-# Compteurs publics
-echo "—— counts (public) ——"
-curl -s "$BASE/posts/1/likes/count" | jq .
-curl -s "$BASE/posts/1/bookmarks/count" | jq .
+echo "==> Bookmark + count"
+curl -sS -X POST "$API/posts/${POST_ID}/bookmark" -H "Authorization: Bearer $TOKEN" | python3 -m json.tool
+curl -sS "$API/posts/${POST_ID}/bookmarks/count" -H "Authorization: Bearer $TOKEN" | python3 -m json.tool
 
-# Actions protégées
-echo "—— toggle like (auth) ——"
-auth -X POST "$BASE/posts/1/like" | jq .
+echo "==> Comment + list"
+curl -sS -X POST "$API/posts/${POST_ID}/comments" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  --data '{"content":"Smoke ok"}' | python3 -m json.tool
+curl -sS "$API/posts/${POST_ID}/comments" -H "Authorization: Bearer $TOKEN" | python3 -m json.tool
 
-echo "—— toggle bookmark (auth) ——"
-auth -X POST "$BASE/posts/1/bookmark" | jq .
-
-# États
-echo "—— states (auth) ——"
-auth "$BASE/posts/1/is_liked" | jq .
-auth "$BASE/posts/1/is_bookmarked" | jq .
+echo "Smoke test ✅"
