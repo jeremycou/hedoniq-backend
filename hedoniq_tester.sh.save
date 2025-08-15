@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+
+# Petit testeur Hedoniq – fonctionne avec zsh/bash + curl + python3
+# Il enchaîne: signup -> login -> create post -> like -> bookmark -> share -> checks
+
+BASE="http://127.0.0.1:8000"
+
+echo "=== HEDONIQ TESTEUR ==="
+echo "Assure-toi que le serveur tourne (./start.sh) avant de lancer."
+echo
+
+read -p "Email à utiliser (ex: test@example.com): " EMAIL
+read -s -p "Mot de passe: " PASSWORD
+echo
+echo
+
+# --- 1) Signup (si l'utilisateur existe déjà, on ignore l'erreur) ---
+echo "[1/7] Signup..."
+SIGNUP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$BASE/auth/signup" \
+  -H "Content-Type: application/json" \
+  --data "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}")
+
+if [ "$SIGNUP_STATUS" = "200" ] || [ "$SIGNUP_STATUS" = "409" ] || [ "$SIGNUP_STATUS" = "400" ]; then
+  echo "  -> Signup OK (ou déjà inscrit)."
+else
+  echo "  -> Signup a renvoyé code $SIGNUP_STATUS (on continue quand même)."
+fi
+echo
+
+# --- 2) Login pour récupérer le token ---
+echo "[2/7] Login..."
+LOGIN_JSON=$(curl -s -X POST "$BASE/auth/login" \
+  -H "Content-Type: application/json" \
+  --data "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}")
+
+TOKEN=$(python3 - <<'PY'
+import sys, json
+try:
+    print(json.load(sys.stdin)["access_token"])
+except Exception:
+    pass
+PY
+<<<"$LOGIN_JSON")
+
+if [ -z "$TOKEN" ]; then
+  echo "❌ Impossible de récupérer le token. Réponse brute login:"
+  echo "$LOGIN_JSON"
+  exit 1
+fi
+AUTH="Authorization: Bearer $TOKEN"
+echo "  -> Token récupéré."
+echo
+
+# --- 3) Créer un post (sans image) ---
+echo "[3/7] Création d'un post..."
+CREATE_JSON=$(curl -s -X POST "$BASE/posts" \
+  -H "$AUTH" \
+  -H "Accept: application/json" \
+  -F "content=Post de test via script")
+
+POST_ID=$(python3 - <<'PY'
+import sys, json
+try:
+    print(json.load(sys.stdin)["id"])
+except Exception:
+    pass
+PY
+<<<"$CREATE_JSON")
+
+if [ -z "$POST_ID" ]; then
+  echo "❌ Création du post a échoué. Réponse brute:"
+  echo "$CREATE_JSON"
+  exit 1
+fi
+echo "  -> Post créé avec id=$POST_ID"
+echo
+
+# --- 4) Like toggle ---
+echo "[4/7] Like toggle..."
+LIKE_JSON=$(curl -s -X POST "$BASE/posts/$POST_ID/like" -H "$AUTH")
+echo "  Réponse: $LIKE_JSON"
+echo
+
+# --- 5) Bookmark toggle ---
+echo "[5/7] Bookmark toggle..."
+BM_JSON=$(curl -s -X POST "$BASE/posts/$POST_ID/bookmark" -H "$AUTH")
+echo "  Réponse: $BM_JSON"
+echo
+
+# --- 6) Share toggle ---
+echo "[6/7] Share toggle..."
+SH_JSON=$(curl -s -X POST "$BASE/posts/$POST_ID/share" -H "$AUTH")
+echo "  Réponse: $SH_JSON"
+echo
+
+# --- 7) Vérifs (is_* + shares/count + liste posts) ---
+echo "[7/7] Vérifications..."
+IS_LIKED=$(curl -s -X GET "$BASE/posts/$POST_ID/is_liked" -H "$AUTH")
+IS_BM=$(curl -s -X GET "$BASE/posts/$POST_ID/is_bookmarked" -H "$AUTH")
+IS_SHARED=$(curl -s -X GET "$BASE/posts/$POST_ID/is_shared" -H "$AUTH")
+SH_COUNT=$(curl -s -X GET "$BASE/posts/$POST_ID/shares/count" -H "$AUTH")
+LIST_POSTS=$(curl -s -X GET "$BASE/posts" -H "$AUTH")
+
+echo "  is_liked:   $IS_LIKED"
+echo "  is_bookmarked: $IS_BM"
+echo "  is_shared:  $IS_SHARED"
+echo "  shares/count: $SH_COUNT"
+echo
+echo "  Posts (extrait):"
+echo "$LIST_POSTS" | python3 - <<'PY'
+import sys, json
+try:
+    data = json.load(sys.stdin)
+    # Affiche les 3 derniers posts avec quelques champs
+    for p in data[:3]:
+        print(f"- id={p.get('id')} content={p.get('content')!r} likes={p.get('likes_count')} media={p.get('media_url')}")
+except Exception as e:
+    print(sys.stdin.read())
+PY
+
+echo
+echo "✅ Test terminé !"chmod +x hedoniq_tester.sh
+./hedoniq_tester.sh
+

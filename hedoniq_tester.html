@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Hedoniq — Testeur API</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #111a2b;
+      --muted: #aab3c5;
+      --text: #eaf0ff;
+      --accent: #5cc8ff;
+      --accent2: #8bc34a;
+      --danger: #ff6b6b;
+      --warning: #ffb86c;
+      --border: #22314f;
+      --chip: #17233a;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+    }
+    h1 { font-size: 22px; margin: 10px 0 18px; }
+    h2 { font-size: 18px; margin: 0 0 12px; }
+    small { color: var(--muted); }
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 8px 28px rgba(0,0,0,.25);
+    }
+    .bar { display:flex; gap:10px; align-items: center; }
+    label { display:block; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    input[type="text"], input[type="password"], input[type="email"], input[type="datetime-local"], textarea, select {
+      width: 100%;
+      background: #0a1322;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      outline: none;
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    input[type="file"] {
+      width: 100%;
+    }
+    .btn {
+      background: var(--chip);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: 120ms ease-in-out;
+      user-select: none;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary { background: linear-gradient(135deg, #1a8cff 0%, #00bcd4 100%); border-color: transparent; }
+    .btn.success { background: linear-gradient(135deg, #00b884 0%, #45d17a 100%); border-color: transparent; }
+    .btn.warn { background: linear-gradient(135deg, #ff9f43 0%, #ff6b6b 100%); border-color: transparent; }
+    .btn.ghost { background: transparent; border-color: var(--border); }
+    .chip {
+      background: var(--chip);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 999px;
+      display:inline-flex; align-items:center; gap:6px;
+      color: var(--muted);
+    }
+    .muted { color: var(--muted); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      overflow: hidden;
+      border-radius: 10px;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    thead th {
+      background: #0c1527;
+      text-align: left;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: #0e1a31; }
+    .scroll { max-height: 360px; overflow: auto; border:1px solid var(--border); border-radius: 10px; }
+    #log {
+      background: #050a14;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      white-space: pre-wrap;
+      overflow: auto;
+      max-height: 320px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 12px;
+    }
+    details summary { cursor: pointer; }
+    .tiny { font-size: 12px; }
+    .hint { color: var(--muted); font-size: 12px; }
+    @media (max-width: 980px) {
+      .grid, .row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Hedoniq — Testeur API</h1>
+
+    <div class="panel" style="margin-bottom:16px">
+      <div class="bar">
+        <div style="flex: 1 1 auto;">
+          <label>Base URL de l’API</label>
+          <input id="baseUrl" type="text" value="http://127.0.0.1:8000" />
+          <div class="hint">Astuce : si tu vois une erreur CORS dans la console, assure-toi que le backend autorise les origines (<code>allow_origins=[\"*\"]</code>) et l’en-tête <code>Authorization</code>.</div>
+        </div>
+        <div style="flex: 1 1 auto;">
+          <label>Token (lu/écrit automatiquement)</label>
+          <div class="bar">
+            <input id="token" type="text" placeholder="JWT" />
+            <button class="btn" id="saveTokenBtn">Enregistrer</button>
+            <button class="btn ghost tiny" id="fillDemoBtn">Remplir pour essai (fake)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>Auth</h2>
+        <div class="row">
+          <div>
+            <label>Email</label>
+            <input id="email" type="email" placeholder="email"/>
+          </div>
+          <div>
+            <label>Mot de passe</label>
+            <input id="password" type="password" placeholder="mot de passe"/>
+          </div>
+        </div>
+        <div class="bar" style="margin-top:12px">
+          <button class="btn" id="signupBtn">Signup</button>
+          <button class="btn" id="loginBtn">Login</button>
+          <span id="authState" class="chip">Déconnecté</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Créer un post</h2>
+        <label>Contenu</label>
+        <textarea id="postContent" placeholder="Ton message..."></textarea>
+
+        <div class="bar" style="margin-top:10px">
+          <input id="postFile" type="file" accept="image/*,video/*" />
+        </div>
+        <div class="hint" style="margin:6px 0 12px">
+          Si tu ne veux <b>PAS</b> d’image, ne choisis rien (je n’enverrai pas de champ <code>file</code>).
+        </div>
+
+        <details>
+          <summary>Champs avancés (facultatifs)</summary>
+          <div class="row" style="margin-top:10px">
+            <div>
+              <label>post_type</label>
+              <input id="post_type" type="text" placeholder="ex: text, media"/>
+            </div>
+            <div>
+              <label>location_text</label>
+              <input id="location_text" type="text" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>destination_text</label>
+              <input id="destination_text" type="text" />
+            </div>
+            <div>
+              <label>venue_type</label>
+              <input id="venue_type" type="text" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>venue_name</label>
+              <input id="venue_name" type="text" />
+            </div>
+            <div>
+              <label>city</label>
+              <input id="city" type="text" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>country</label>
+              <input id="country" type="text" />
+            </div>
+            <div>
+              <label>start_at (ISO 8601)</label>
+              <input id="start_at" type="datetime-local" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>end_at (ISO 8601)</label>
+              <input id="end_at" type="datetime-local" />
+            </div>
+            <div></div>
+          </div>
+        </details>
+
+        <div class="bar" style="margin-top:12px">
+          <button class="btn primary" id="createPostBtn">Créer</button>
+          <span class="chip">Dernier post créé : <b id="lastPostId">—</b></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top:16px">
+      <div class="panel">
+        <h2>Actions sur un post</h2>
+        <div class="row">
+          <div>
+            <label>Post ID</label>
+            <input id="postId" type="text" placeholder="ex: 1"/>
+          </div>
+          <div>
+            <label>Raison (report)</label>
+            <input id="reportReason" type="text" placeholder="facultatif"/>
+          </div>
+        </div>
+        <div class="bar" style="margin-top:12px; flex-wrap: wrap;">
+          <button class="btn" id="likeBtn">Like toggle</button>
+          <button class="btn" id="bookmarkBtn">Bookmark toggle</button>
+          <button class="btn" id="shareBtn">Share toggle</button>
+          <button class="btn" id="reportBtn">Signaler</button>
+          <button class="btn ghost" id="isLikedBtn">is_liked</button>
+          <button class="btn ghost" id="isBookmarkedBtn">is_bookmarked</button>
+          <button class="btn ghost" id="isSharedBtn">is_shared</button>
+          <button class="btn ghost" id="sharesCountBtn">shares/count</button>
+          <button class="btn ghost" id="sharesListBtn">shares/list</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="bar" style="justify-content: space-between;">
+          <h2 style="margin:0">Liste des posts</h2>
+          <div class="bar">
+            <button class="btn" id="refreshBtn">Actualiser</button>
+            <button class="btn success" id="seedBtn" title="Crée 5 posts de test">Seeder (x5)</button>
+          </div>
+        </div>
+        <div class="scroll" style="margin-top:10px">
+          <table id="postsTable">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Contenu</th>
+                <th>Date</th>
+                <th>Likes</th>
+                <th>Comments</th>
+                <th>Media</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="hint" style="margin-top:6px">Clique une ligne pour remplir le Post ID</div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>Résultats / Debug</h2>
+      <div id="log">Prêt.</div>
+    </div>
+  </div>
+
+  <script>
+    // ---------------- Utils ----------------
+    const $ = sel => document.querySelector(sel);
+    const log = (obj, title="") => {
+      const el = $("#log");
+      const time = new Date().toLocaleTimeString();
+      if (typeof obj === "string") {
+        el.textContent = `[${time}] ${title}\\n${obj}\\n\\n` + el.textContent;
+      } else {
+        el.textContent = `[${time}] ${title}\\n` + JSON.stringify(obj, null, 2) + "\\n\\n" + el.textContent;
+      }
+    };
+    const ls = {
+      get k(){ return "hedoniq_tester"; },
+      load(){ try { return JSON.parse(localStorage.getItem(this.k) || "{}"); } catch { return {}; } },
+      save(data){ localStorage.setItem(this.k, JSON.stringify(data)); }
+    };
+
+    function getCfg() {
+      const state = ls.load();
+      const baseUrl = $("#baseUrl").value.trim() || state.baseUrl || "http://127.0.0.1:8000";
+      const token = $("#token").value.trim() || state.token || "";
+      return { baseUrl, token };
+    }
+    function setAuthState() {
+      const { token } = getCfg();
+      $("#authState").textContent = token ? "Connecté" : "Déconnecté";
+    }
+    function saveCfg(partial={}) {
+      const cur = ls.load();
+      const next = {...cur, ...partial};
+      ls.save(next);
+    }
+    function headers(extra={}) {
+      const { token } = getCfg();
+      const h = { ...extra };
+      if (token) h["Authorization"] = "Bearer " + token;
+      return h;
+    }
+    async function api(path, opts={}) {
+      const { baseUrl } = getCfg();
+      const url = baseUrl.replace(/\\/$/,"") + path;
+      const res = await fetch(url, opts);
+      let data;
+      try { data = await res.json(); } catch { data = await res.text(); }
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    // ------------- Init -------------
+    (function init(){
+      const state = ls.load();
+      if (state.baseUrl) $("#baseUrl").value = state.baseUrl;
+      if (state.token)   $("#token").value   = state.token;
+      setAuthState();
+    })();
+
+    $("#saveTokenBtn").onclick = () => {
+      saveCfg({ token: $("#token").value.trim(), baseUrl: $("#baseUrl").value.trim() });
+      setAuthState();
+      log("Token et base URL sauvegardés.", "Info");
+    };
+    $("#fillDemoBtn").onclick = () => {
+      $("#token").value = "Bearer TON_TOKEN (démo)";
+    };
+
+    // ------------- Auth -------------
+    $("#signupBtn").onclick = async () => {
+      const body = {
+        email: $("#email").value.trim(),
+        password: $("#password").value.trim()
+      };
+      const r = await api("/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      log(r, "POST /auth/signup");
+    };
+
+    $("#loginBtn").onclick = async () => {
+      const body = {
+        email: $("#email").value.trim(),
+        password: $("#password").value.trim()
+      };
+      const r = await api("/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      log(r, "POST /auth/login");
+      if (r.ok && r.data) {
+        const tok = r.data.access_token || r.data.token || r.data.jwt || "";
+        if (tok) {
+          $("#token").value = tok;
+          saveCfg({ token: tok });
+          setAuthState();
+        }
+      }
+    };
+
+    // ----------- Créer un post -----------
+    $("#createPostBtn").onclick = async () => {
+      const fd = new FormData();
+      const content = $("#postContent").value.trim();
+      if (!content) { alert("Le contenu est requis"); return; }
+      fd.append("content", content);
+
+      const f = $("#postFile").files[0];
+      if (f) fd.append("file", f); // IMPORTANT: n’envoie rien si non-sélectionné
+
+      // Champs avancés (n’ajouter que si non vides)
+      const fields = ["post_type","location_text","destination_text","venue_type","venue_name","city","country"];
+      fields.forEach(id => {
+        const v = (document.getElementById(id)?.value || "").trim();
+        if (v) fd.append(id, v);
+      });
+      // Datetimes (ISO) — on convertit en string ISO si renseigné
+      const s = $("#start_at").value;
+      const e = $("#end_at").value;
+      if (s) fd.append("start_at", new Date(s).toISOString());
+      if (e) fd.append("end_at", new Date(e).toISOString());
+
+      const r = await api("/posts", {
+        method: "POST",
+        headers: headers(), // ne PAS fixer Content-Type manuellement
+        body: fd
+      });
+      log(r, "POST /posts");
+      if (r.ok && r.data?.id) {
+        $("#lastPostId").textContent = r.data.id;
+        await refreshPosts();
+      }
+    };
+
+    // ------------- Liste des posts -------------
+    async function refreshPosts() {
+      const r = await api("/posts", { headers: headers() });
+      log(r, "GET /posts");
+      const tb = $("#postsTable tbody");
+      tb.innerHTML = "";
+      if (Array.isArray(r.data)) {
+        r.data.forEach(p => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>#${p.id}</td>
+            <td>${(p.content || "").toString().replace(/</g,"&lt;")}</td>
+            <td>${p.created_at || ""}</td>
+            <td>${p.likes_count ?? ""}</td>
+            <td>${p.comments_count ?? ""}</td>
+            <td>${p.media_url ? "📎" : ""}</td>
+          `;
+          tr.onclick = () => { $("#postId").value = p.id; };
+          tb.appendChild(tr);
+        });
+      }
+      return r;
+    }
+    $("#refreshBtn").onclick = refreshPosts;
+
+    // ------------- Actions sur un post -------------
+    function pid() {
+      const v = $("#postId").value.trim();
+      if (!v) { alert("Renseigne un Post ID"); return null; }
+      return v;
+    }
+
+    $("#likeBtn").onclick = async () => {
+      const id = pid(); if (!id) return;
+      const r = await api(`/posts/${id}/like`, { method: "POST", headers: headers() });
+      log(r, `POST /posts/${id}/like`);
+    };
+    $("#bookmarkBtn").onclick = async () => {
+      const id = pid(); if (!id) return;
+      const r = await api(`/posts/${id}/bookmark`, { method: "POST", headers: headers() });
+      log(r, `POST /posts/${id}/bookmark`);
+    };
+    $("#shareBtn").onclick = async () => {
+      const id = pid(); if (!id) return;
+      const r = await api(`/posts/${id}/share`, { method: "POST", headers: headers() });
+      log(r, `POST /posts/${id}/share`);
+    };
+    $("#isLikedBtn").onclick = async () => {
+      const id = pid(); if (!id) return;
+      const r = await api(`/posts/${id}/is_liked`, { headers: headers() });
+      log(r, `GET /posts/${id}/is_liked`);
+    };
+    $("#isBookmarkedBtn").onclick = async () => {
+      const id = pid(); if (!id) return;
+      const r = await api(`/posts/${id}/is_bookmarked`, { headers: headers() });
+      log(r, `GET /posts/${id}/is_bookmarked`);
+    };
+    $("#isSharedBtn").onclick = async () => {
+      const id = pid(); if (!id) return;
+      const r = await api(`/posts/${id}/is_shared`, { headers: headers() });
+      log(r, `GET /posts/${id}/is_shared`);
+    };
+    $("#sharesCountBtn").onclick = async () => {
+      const id = pid(); if (!id) return;
+      const r = await api(`/posts/${id}/shares/count`, { headers: headers() });
+      log(r, `GET /posts/${id}/shares/count`);
+    };
+    $("#sharesListBtn").onclick = async () => {
+      const id = pid(); if (!id) return;
+      const r = await api(`/posts/${id}/shares?offset=0&limit=20`, { headers: headers() });
+      log(r, `GET /posts/${id}/shares?offset=0&limit=20`);
+    };
+    $("#reportBtn").onclick = async () => {
+      const id = pid(); if (!id) return;
+      const reason = $("#reportReason").value.trim() || null;
+      const r = await api(`/posts/${id}/report`, {
+        method: "POST",
+        headers: headers({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ reason })
+      });
+      log(r, `POST /posts/${id}/report`);
+    };
+
+    // ------------- Seeder -------------
+    $("#seedBtn").onclick = async () => {
+      const msgs = ["post de test via navigateur dscwcx", "juste un autre post 😎", "hello world", "hedoniq rocks", "dernier post seed"];
+      for (const m of msgs) {
+        const fd = new FormData();
+        fd.append("content", m);
+        const r = await api("/posts", { method:"POST", headers: headers(), body: fd });
+        log(r, "POST /posts (seed)");
+      }
+      await refreshPosts();
+    };
+
+    // Auto-refresh au chargement
+    refreshPosts();
+  </script>
+</body>
+</html>

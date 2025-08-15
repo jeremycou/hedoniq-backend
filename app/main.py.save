@@ -1,0 +1,60 @@
+from app.routers.profile import router as profile_routerapp.include_router(profile_router)import os
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from app.database import engine, MEDIA_DIR
+from app import models
+from app.auth import router as auth_router
+from app.routers.posts import router as posts_router
+from app.routers.moderation import router as moderation_router
+from app.routers.bookmarks import router as bookmarks_router
+from app.routers.stories import router as stories_router
+
+# Crée les tables si besoin
+models.Base.metadata.create_all(bind=engine)
+
+app = FastAPI(title="Hedoniq API")
+
+# CORS permissif (à resserrer en prod)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Fichiers statiques /media
+if not os.path.exists(MEDIA_DIR):
+    os.makedirs(MEDIA_DIR, exist_ok=True)
+app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
+
+# Routes
+app.include_router(auth_router)
+app.include_router(posts_router)
+app.include_router(moderation_router)
+app.include_router(bookmarks_router)
+app.include_router(stories_router)
+
+@app.get("/", tags=["_debug"])
+def root():
+    return {"ok": True, "docs": "/docs"}
+
+# --- Hedoniq: media + nouveaux routers ---
+from fastapi.staticfiles import StaticFiles
+from app.database import MEDIA_DIR
+from app.routers.stories import router as stories_router
+from app.routers.bookmarks import router as bookmarks_router
+
+app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
+app.include_router(stories_router)
+app.include_router(bookmarks_router)
+
+from starlette.staticfiles import StaticFiles
+from app.routers.shares import router as shares_router
+app.include_router(shares_router)
+from app.routers.reports import router as reports_router
+app.include_router(reports_router)
+from app.routers.profile import router as profile_router
+app.include_router(profile_router)

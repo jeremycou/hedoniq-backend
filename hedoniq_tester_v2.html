@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hedoniq — Testeur API (v2)</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#111827; --muted:#9ca3af; --fg:#e5e7eb; --accent:#38bdf8; --ok:#34d399; --err:#f87171; }
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif; }
+    body { background:var(--bg); color:var(--fg); margin:0; padding:24px; }
+    h1 { margin:0 0 16px; font-size:22px; }
+    .grid { display:grid; gap:16px; grid-template-columns: 1fr 1fr; }
+    .card { background:var(--panel); padding:16px; border-radius:12px; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+    label { display:block; font-size:12px; color:var(--muted); margin:10px 0 6px; }
+    input, textarea, select { width:100%; padding:10px 12px; border-radius:10px; border:1px solid #1f2937; background:#0b1220; color:var(--fg); }
+    input[readonly] { opacity:.8; }
+    textarea { min-height:120px; resize:vertical; }
+    .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    button { background:#1f2937; color:var(--fg); border:1px solid #334155; padding:8px 12px; border-radius:10px; cursor:pointer; }
+    button:hover { border-color:#475569; }
+    button.primary { background:var(--accent); color:#00131a; border-color:transparent; }
+    button.ok { background:var(--ok); color:#052e1a; border:0; }
+    button.danger { background:var(--err); color:#3b0a0a; border:0; }
+    small.help { color:var(--muted); display:block; margin-top:6px; line-height:1.35; }
+    table { width:100%; border-collapse: collapse; }
+    th, td { border-bottom:1px solid #1f2937; padding:8px; font-size:14px; }
+    tr:hover { background:#0b1220; cursor:pointer; }
+    .badge { display:inline-block; padding:2px 8px; font-size:12px; border-radius:999px; background:#0b1220; border:1px solid #1f2937; color:var(--muted); }
+    .logs { white-space:pre-wrap; background:#0b1220; border:1px solid #1f2937; padding:12px; border-radius:12px; height:220px; overflow:auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+    .split { display:grid; gap:16px; grid-template-columns: 1fr 1fr; }
+    .hidden { display:none; }
+  </style>
+</head>
+<body>
+  <h1>Hedoniq — Testeur API (v2)</h1>
+
+  <div class="card">
+    <div class="grid">
+      <div>
+        <label>Base URL de l’API</label>
+        <div class="row">
+          <input id="baseUrl" placeholder="http://127.0.0.1:8000" />
+          <button id="saveBase" class="primary">Enregistrer</button>
+        </div>
+        <small class="help">Astuce : l’API doit autoriser CORS (origins <code>*</code>) et l’en-tête <code>Authorization</code>.</small>
+      </div>
+      <div>
+        <label>Token (lu/écrit automatiquement)</label>
+        <div class="row">
+          <input id="token" />
+          <button id="saveToken">Enregistrer</button>
+          <span id="authState" class="badge">déconnecté</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:16px">
+    <div class="card">
+      <h3>Auth</h3>
+      <div class="split">
+        <div>
+          <label>Email</label>
+          <input id="email" placeholder="test@example.com" />
+        </div>
+        <div>
+          <label>Mot de passe</label>
+          <input id="password" type="password" value="password" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="signup">Signup</button>
+        <button id="login">Login</button>
+        <button id="logout" class="danger">Logout</button>
+      </div>
+      <small class="help">Le login tente d’abord JSON (<code>{email,password}</code>), puis fallback en form-url-encoded (<code>username,password</code>).</small>
+    </div>
+
+    <div class="card">
+      <h3>Créer un post</h3>
+      <label>Contenu</label>
+      <textarea id="postContent" placeholder="Mon message..."></textarea>
+      <label>Image (optionnelle)</label>
+      <div class="row">
+        <input id="postFile" type="file" />
+        <button id="createPost" class="primary">Créer</button>
+      </div>
+      <small class="help">Si tu ne veux PAS d’image, ne choisis rien (je n’enverrai pas le champ <code>file</code>).</small>
+      <div style="margin-top:8px">Dernier post créé : <span id="lastPostId" class="badge">—</span></div>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:16px">
+    <div class="card">
+      <h3>Actions sur un post</h3>
+      <label>Post ID</label>
+      <div class="row">
+        <input id="postId" placeholder="id du post" style="max-width:140px" />
+        <button id="likeToggle">Like toggle</button>
+        <button id="bookmarkToggle">Bookmark toggle</button>
+        <button id="shareToggle">Share toggle</button>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button id="isLiked">is_liked</button>
+        <button id="isBookmarked">is_bookmarked</button>
+        <button id="isShared">is_shared</button>
+        <button id="sharesCount">shares/count</button>
+        <button id="sharesList">shares/list</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h3 style="margin:0">Liste des posts</h3>
+        <button id="refreshPosts">Actualiser</button>
+      </div>
+      <small class="help">Clique une ligne pour remplir le Post ID.</small>
+      <div style="max-height:280px; overflow:auto; margin-top:10px">
+        <table id="postsTable">
+          <thead>
+            <tr><th>ID</th><th>Contenu</th><th>Date</th><th>Likes</th><th>Comments</th><th>Media</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Logs</h3>
+    <div id="logs" class="logs"></div>
+    <div class="row" style="margin-top:8px">
+      <button id="clearLogs">Vider les logs</button>
+    </div>
+  </div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const logsEl = $("logs");
+  function log(line, color) {
+    const dt = new Date().toLocaleTimeString();
+    const prefix = color ? `%c[${dt}]` : `[${dt}]`;
+    const text = typeof line === "string" ? line : JSON.stringify(line, null, 2);
+    const row = document.createElement("div");
+    row.textContent = `[${dt}] ${text}`;
+    if (color) row.style.color = color;
+    logsEl.appendChild(row);
+    logsEl.scrollTop = logsEl.scrollHeight;
+  }
+  function setAuthState(connected) {
+    const b = $("authState");
+    b.textContent = connected ? "connecté" : "déconnecté";
+    b.style.background = connected ? "var(--ok)" : "#0b1220";
+    b.style.color = connected ? "#052e1a" : "var(--muted)";
+  }
+  function saveLS(k,v){ localStorage.setItem(k,v||""); }
+  function getLS(k){ return localStorage.getItem(k) || ""; }
+
+  // Restore persisted values
+  $("baseUrl").value = getLS("hedoniq_base_url") || "http://127.0.0.1:8000";
+  $("token").value = getLS("hedoniq_token") || "";
+  setAuthState(!!$("token").value);
+
+  $("saveBase").onclick = () => { saveLS("hedoniq_base_url", $("baseUrl").value.trim()); log("Base URL enregistrée : " + $("baseUrl").value, "#8ab4f8"); };
+  $("saveToken").onclick = () => { saveLS("hedoniq_token", $("token").value.trim()); setAuthState(!!$("token").value.trim()); log("Token enregistré.", "#8ab4f8"); };
+  $("clearLogs").onclick = () => { logsEl.textContent=""; };
+
+  function apiBase() {
+    let u = $("baseUrl").value.trim();
+    if (u.endsWith("/")) u = u.slice(0, -1);
+    return u;
+  }
+  function authHeader() {
+    const t = $("token").value.trim();
+    return t ? { "Authorization": "Bearer " + t } : {};
+  }
+
+  async function callJSON(path, method, bodyObj, extraHeaders={}) {
+    const url = apiBase() + path;
+    const headers = { "Accept": "application/json", "Content-Type": "application/json", ...authHeader(), ...extraHeaders };
+    log(method + " " + url, "#93c5fd");
+    const res = await fetch(url, { method, headers, body: bodyObj ? JSON.stringify(bodyObj) : undefined });
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; }
+    catch(e) { data = text; }
+    log({ status: res.status, data });
+    if (!res.ok) throw new Error(typeof data === "string" ? data : JSON.stringify(data));
+    return data;
+  }
+
+  async function callForm(path, method, formObj, isMultipart=false) {
+    const url = apiBase() + path;
+    const headers = { "Accept": "application/json", ...authHeader() };
+    let body;
+    if (isMultipart) {
+      body = new FormData();
+      for (const [k,v] of Object.entries(formObj)) {
+        if (v !== undefined && v !== null) body.append(k, v);
+      }
+    } else {
+      headers["Content-Type"] = "application/x-www-form-urlencoded";
+      body = new URLSearchParams();
+      for (const [k,v] of Object.entries(formObj)) {
+        if (v !== undefined && v !== null) body.append(k, v);
+      }
+    }
+    log(method + " " + url, "#93c5fd");
+    const res = await fetch(url, { method, headers, body });
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; }
+    catch(e) { data = text; }
+    log({ status: res.status, data });
+    if (!res.ok) throw new Error(typeof data === "string" ? data : JSON.stringify(data));
+    return data;
+  }
+
+  // --- Auth actions
+  $("signup").onclick = async () => {
+    const email = $("email").value.trim();
+    const password = $("password").value;
+    if (!email || !password) return log("Email et mot de passe requis.", "var(--err)");
+    try {
+      // Essai 1 : JSON {email,password}
+      try {
+        const r = await callJSON("/auth/signup", "POST", { email, password });
+        log("Signup OK (JSON).", "var(--ok)");
+      } catch (e1) {
+        log("Signup JSON a échoué, tentative avec {email, username, password}…", "#fbbf24");
+        const username = email.split("@")[0];
+        const r2 = await callJSON("/auth/signup", "POST", { email, username, password });
+        log("Signup OK (JSON alt).", "var(--ok)");
+      }
+    } catch (e) {
+      log("Signup a échoué : " + e.message, "var(--err)");
+    }
+  };
+
+  $("login").onclick = async () => {
+    const email = $("email").value.trim();
+    const password = $("password").value;
+    if (!email || !password) return log("Email et mot de passe requis.", "var(--err)");
+    try {
+      // Essai 1 : JSON {email,password}
+      let token = null;
+      try {
+        const r = await callJSON("/auth/login", "POST", { email, password });
+        token = r?.access_token || r?.token || null;
+        if (!token && typeof r === "string" && r.length > 20) token = r; // fallback
+        if (!token) throw new Error("Pas de token dans la réponse JSON.");
+        $("token").value = token; saveLS("hedoniq_token", token); setAuthState(true);
+        log("Login OK (JSON).", "var(--ok)");
+        return;
+      } catch (e1) {
+        log("Login JSON a échoué, tentative OAuth2 (form urlencoded)…", "#fbbf24");
+      }
+      // Essai 2 : OAuth2 form username/password
+      const r2 = await callForm("/auth/login", "POST", { username: email, password }, false);
+      token = r2?.access_token || r2?.token || null;
+      if (!token && typeof r2 === "string" && r2.length > 20) token = r2;
+      if (!token) throw new Error("Pas de token dans la réponse (form).");
+      $("token").value = token; saveLS("hedoniq_token", token); setAuthState(true);
+      log("Login OK (form).", "var(--ok)");
+    } catch (e) {
+      log("Login a échoué : " + e.message, "var(--err)");
+    }
+  };
+
+  $("logout").onclick = () => {
+    $("token").value = ""; saveLS("hedoniq_token",""); setAuthState(false);
+    log("Token effacé (déconnecté).", "#fca5a5");
+  };
+
+  // --- Posts
+  $("createPost").onclick = async () => {
+    const content = $("postContent").value.trim();
+    if (!content) return log("Le contenu est requis.", "var(--err)");
+    try {
+      const form = { content };
+      const file = $("postFile").files[0];
+      if (file) form["file"] = file; // si pas de fichier, on n'ajoute PAS la clé 'file'
+      const r = await callForm("/posts", "POST", form, true);
+      $("lastPostId").textContent = r?.id ?? "—";
+      await refreshPosts();
+      log("Post créé (#"+ (r?.id ?? "?") +")", "var(--ok)");
+    } catch (e) {
+      log("Création post a échoué : " + e.message, "var(--err)");
+    }
+  };
+
+  async function refreshPosts() {
+    try {
+      const r = await callJSON("/posts", "GET");
+      const tb = $("postsTable").querySelector("tbody");
+      tb.textContent = "";
+      (r || []).forEach(p => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${p.id}</td>
+                        <td title="${(p.content||"").replace(/"/g,'&quot;')}">${(p.content||"").slice(0,40)}</td>
+                        <td>${p.created_at||""}</td>
+                        <td>${p.likes_count||0}</td>
+                        <td>${p.comments_count||0}</td>
+                        <td>${p.media_url ? "📎" : ""}</td>`;
+        tr.onclick = () => { $("postId").value = p.id; };
+        tb.appendChild(tr);
+      });
+      log("Posts actualisés (" + (r?.length ?? 0) + ")", "#a7f3d0");
+    } catch (e) {
+      log("Lecture posts a échoué : " + e.message, "var(--err)");
+    }
+  }
+  $("refreshPosts").onclick = refreshPosts;
+  // auto-load on start
+  refreshPosts().catch(()=>{});
+
+  // --- Post actions helpers
+  function needPostId() {
+    const id = $("postId").value.trim();
+    if (!id) { log("Remplis d’abord le Post ID (clique une ligne du tableau).", "var(--err)"); return null; }
+    return id;
+  }
+
+  $("likeToggle").onclick = async () => {
+    const id = needPostId(); if (!id) return;
+    try { await callJSON(`/posts/${id}/like`, "POST", {}); log("Like toggled.", "var(--ok)"); }
+    catch (e) { log("Like toggle a échoué : " + e.message, "var(--err)"); }
+  };
+
+  $("bookmarkToggle").onclick = async () => {
+    const id = needPostId(); if (!id) return;
+    try { await callJSON(`/posts/${id}/bookmark`, "POST", {}); log("Bookmark toggled.", "var(--ok)"); }
+    catch (e) { log("Bookmark toggle a échoué : " + e.message, "var(--err)"); }
+  };
+
+  $("shareToggle").onclick = async () => {
+    const id = needPostId(); if (!id) return;
+    try { await callJSON(`/posts/${id}/share`, "POST", {}); log("Share toggled.", "var(--ok)"); }
+    catch (e) { log("Share toggle a échoué : " + e.message, "var(--err)"); }
+  };
+
+  $("isLiked").onclick = async () => {
+    const id = needPostId(); if (!id) return;
+    try { const r = await callJSON(`/posts/${id}/is_liked`, "GET"); log(r, "#f5d0fe"); }
+    catch (e) { log("is_liked a échoué : " + e.message, "var(--err)"); }
+  };
+
+  $("isBookmarked").onclick = async () => {
+    const id = needPostId(); if (!id) return;
+    try { const r = await callJSON(`/posts/${id}/is_bookmarked`, "GET"); log(r, "#f5d0fe"); }
+    catch (e) { log("is_bookmarked a échoué : " + e.message, "var(--err)"); }
+  };
+
+  $("isShared").onclick = async () => {
+    const id = needPostId(); if (!id) return;
+    try { const r = await callJSON(`/posts/${id}/is_shared`, "GET"); log(r, "#f5d0fe"); }
+    catch (e) { log("is_shared a échoué : " + e.message, "var(--err)"); }
+  };
+
+  $("sharesCount").onclick = async () => {
+    const id = needPostId(); if (!id) return;
+    try { const r = await callJSON(`/posts/${id}/shares/count`, "GET"); log(r, "#f5d0fe"); }
+    catch (e) { log("shares/count a échoué : " + e.message, "var(--err)"); }
+  };
+
+  $("sharesList").onclick = async () => {
+    const id = needPostId(); if (!id) return;
+    // Selon le code initial on avait un doublon /posts/posts/{id}/shares ; ici on appelle la version corrigée
+    try { const r = await callJSON(`/posts/${id}/shares`, "GET"); log(r, "#f5d0fe"); }
+    catch (e) {
+      log("shares/list a échoué (tentative fallback /posts/posts/{id}/shares)…", "#fbbf24");
+      try { const r2 = await callJSON(`/posts/posts/${id}/shares`, "GET"); log(r2, "#f5d0fe"); }
+      catch (e2) { log("shares/list échec final : " + e2.message, "var(--err)"); }
+    }
+  };
+</script>
+</body>
+</html>
