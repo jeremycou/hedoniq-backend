@@ -2,9 +2,10 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
+client = TestClient(app)
 
-def test_healthz():
-    client = TestClient(app)
-    r = client.get("/healthz")
+
+def test_health_ok():
+    r = client.get("/health")
     assert r.status_code == 200
-    assert r.json().get("ok") is True
+    assert r.json() == {"status": "ok"}
