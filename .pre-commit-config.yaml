@@ -24,3 +24,4 @@ repos:
     entry: bash -lc 'for f in "$@"; do python scripts/move_imports_top.py "$f"; done'
     types: [python]
     stages: [manual]
+    exclude: '^app/(schemas|profile_schemas)\.py$'
