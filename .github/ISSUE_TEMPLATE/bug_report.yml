@@ -1,0 +1,13 @@
+name: Bug
+description: Déclarer un bug
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: Comportement observé }
+  - type: textarea
+    id: expected
+    attributes: { label: Comportement attendu }
+  - type: textarea
+    id: steps
+    attributes: { label: Étapes pour reproduire }
