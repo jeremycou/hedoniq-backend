@@ -538,3 +538,77 @@ def get_feed(
             }
         )
     return items
+
+
+@router.get(
+    "/posts/feed",
+    tags=["Posts"],
+    summary="Get feed",
+    description="Latest posts with counters and my like/bookmark flags.",
+    operation_id="posts_feed_v2",
+    response_model=List[schemas.FeedItem],
+)
+def list_feed(
+    offset: int = 0,
+    limit: int = 20,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    posts = (
+        db.query(models.Post)
+        .order_by(models.Post.created_at.desc())
+        .offset(offset)
+        .limit(min(limit, 100))
+        .all()
+    )
+
+    items = []
+    for post in posts:
+        likes_count = (
+            db.query(models.Like).filter(models.Like.post_id == post.id).count()
+        )
+        bookmarks_count = (
+            db.query(models.Bookmark).filter(models.Bookmark.post_id == post.id).count()
+        )
+        comments_count = (
+            db.query(models.Comment).filter(models.Comment.post_id == post.id).count()
+        )
+
+        is_liked = (
+            db.query(models.Like)
+            .filter(
+                models.Like.post_id == post.id, models.Like.user_id == current_user.id
+            )
+            .first()
+            is not None
+        )
+
+        is_bookmarked = (
+            db.query(models.Bookmark)
+            .filter(
+                models.Bookmark.post_id == post.id,
+                models.Bookmark.user_id == current_user.id,
+            )
+            .first()
+            is not None
+        )
+
+        items.append(
+            dict(
+                id=post.id,
+                content=post.content,
+                created_at=post.created_at,
+                author_id=getattr(post, "author_id", None)
+                or getattr(post, "user_id", None)
+                or post.user_id,
+                image_url=getattr(post, "image_url", None)
+                or getattr(post, "media_url", None),
+                likes_count=likes_count,
+                bookmarks_count=bookmarks_count,
+                comments_count=comments_count,
+                is_liked=is_liked,
+                is_bookmarked=is_bookmarked,
+            )
+        )
+
+    return items
