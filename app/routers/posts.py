@@ -406,3 +406,12 @@ def count_likes(post_id: int, db: Session = Depends(get_db)):
 
     total = db.query(models.Like).filter(models.Like.post_id == post_id).count()
     return {"post_id": post_id, "likes_count": total}
+
+
+@router.get("/{post_id}/bookmarks/count", tags=["Posts"])
+def count_bookmarks(post_id: int, db: Session = Depends(get_db)):
+    post = db.get(models.Post, post_id)
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    total = db.query(models.Bookmark).filter(models.Bookmark.post_id == post_id).count()
+    return {"post_id": post_id, "bookmarks_count": total}
