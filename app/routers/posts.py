@@ -397,7 +397,7 @@ def count_shares(
     return {"post_id": post_id, "shares_count": total}
 
 
-@router.get("/{post_id}/likes/count", tags=["Posts"])
+@router.get("/{post_id}/likes/count", tags=["Posts"], operation_id="count_post_likes")
 def count_likes(post_id: int, db: Session = Depends(get_db)):
     # Vérifier que le post existe
     post = db.get(models.Post, post_id)
@@ -408,7 +408,9 @@ def count_likes(post_id: int, db: Session = Depends(get_db)):
     return {"post_id": post_id, "likes_count": total}
 
 
-@router.get("/{post_id}/bookmarks/count", tags=["Posts"])
+@router.get(
+    "/{post_id}/bookmarks/count", tags=["Posts"], operation_id="count_post_bookmarks"
+)
 def count_bookmarks(post_id: int, db: Session = Depends(get_db)):
     post = db.get(models.Post, post_id)
     if not post:
@@ -448,7 +450,12 @@ def is_post_bookmarked_by_me(
     )
 
 
-@router.get("/{post_id}/is_liked", response_model=schemas.LikeResponse, tags=["Posts"])
+@router.get(
+    "/{post_id}/is_liked",
+    response_model=schemas.LikeResponse,
+    tags=["Posts"],
+    operation_id="is_post_liked_by_me",
+)
 def is_post_liked_by_me(
     post_id: int,
     db: Session = Depends(get_db),
@@ -467,13 +474,15 @@ def is_post_liked_by_me(
     return schemas.LikeResponse(liked=bool(my_like), likes_count=total)
 
 
-@router.get("/{post_id}/likes/count", tags=["Posts"])
+@router.get("/{post_id}/likes/count", tags=["Posts"], operation_id="count_post_likes")
 def count_likes(post_id: int, db: Session = Depends(get_db)):
     total = db.query(models.Like).filter(models.Like.post_id == post_id).count()
     return {"post_id": post_id, "likes_count": total}
 
 
-@router.get("/{post_id}/bookmarks/count", tags=["Posts"])
+@router.get(
+    "/{post_id}/bookmarks/count", tags=["Posts"], operation_id="count_post_bookmarks"
+)
 def count_bookmarks(post_id: int, db: Session = Depends(get_db)):
     total = db.query(models.Bookmark).filter(models.Bookmark.post_id == post_id).count()
     return {"post_id": post_id, "bookmarks_count": total}
