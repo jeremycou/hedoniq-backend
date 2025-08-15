@@ -2,7 +2,7 @@
 PY ?= python
 
 imports:
-	git ls-files '*.py' | xargs -n200 pre-commit run --hook-stage manual move-imports-top --files || true
+	git ls-files '*.py' | grep -v '^app/routers/posts.py$' | xargs -n200 pre-commit run --hook-stage manual move-imports-top --files || true
 
 lint:
 	pre-commit run --all-files
