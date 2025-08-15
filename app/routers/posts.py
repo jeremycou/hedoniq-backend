@@ -612,3 +612,36 @@ def list_feed(
         )
 
     return items
+
+
+# --- Delete a comment (author or moderator/admin) ---
+@router.delete(
+    "/comments/{comment_id}",
+    tags=["Comments"],
+    operation_id="comments_delete_by_id",
+    response_model=dict,
+)
+def delete_comment(
+    comment_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    c = db.get(models.Comment, comment_id)
+    if not c:
+        raise HTTPException(status_code=404, detail="Comment not found")
+
+    is_owner = c.user_id == current_user.id
+    is_mod = bool(getattr(current_user, "is_moderator", False)) or (
+        getattr(current_user, "role", "").lower() in {"moderator", "admin"}
+    )
+    is_admin = bool(getattr(current_user, "is_admin", False))
+
+    if not (is_owner or is_mod or is_admin):
+        raise HTTPException(status_code=403, detail="Not allowed")
+
+    db.delete(c)
+    db.commit()
+    return {"deleted": True, "id": comment_id}
+
+
+# --- end delete ---
