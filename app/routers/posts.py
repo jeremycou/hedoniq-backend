@@ -479,7 +479,7 @@ def is_post_liked_by_me(
 
 
 @router.get(
-    "/{post_id}/likes/count", tags=["Posts"], operation_id="posts_count_likes_v1"
+    "/{post_id}/likes/count", tags=["Posts"], operation_id="posts_count_likes_v1__dup2"
 )
 def count_likes(post_id: int, db: Session = Depends(get_db)):
     total = db.query(models.Like).filter(models.Like.post_id == post_id).count()
@@ -489,7 +489,7 @@ def count_likes(post_id: int, db: Session = Depends(get_db)):
 @router.get(
     "/{post_id}/bookmarks/count",
     tags=["Posts"],
-    operation_id="posts_count_bookmarks_v1",
+    operation_id="posts_count_bookmarks_v1__dup2",
 )
 def count_bookmarks(post_id: int, db: Session = Depends(get_db)):
     total = db.query(models.Bookmark).filter(models.Bookmark.post_id == post_id).count()
