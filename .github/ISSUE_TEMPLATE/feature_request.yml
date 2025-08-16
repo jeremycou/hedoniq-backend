@@ -1,10 +1,11 @@
-name: Feature
+name: ✨ Feature
 description: Proposer une amélioration
-labels: [enhancement]
+labels: ["enhancement"]
 body:
   - type: textarea
-    id: need
-    attributes: { label: Besoin }
+    attributes: { label: Besoin/Problème }
+    validations: { required: true }
   - type: textarea
-    id: solution
-    attributes: { label: Solution proposée }
+    attributes: { label: Proposition }
+  - type: textarea
+    attributes: { label: Impact / Risques }

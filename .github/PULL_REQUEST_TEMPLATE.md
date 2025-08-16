@@ -1,7 +1,11 @@
 ## Objet
-Décris brièvement la modification.
+<!-- Résumer la modification -->
 
 ## Checklist
-- [ ] Tests passent en local : `pytest -q`
-- [ ] Lint OK : `ruff check .` et `black --check .`
-- [ ] Pas de push direct sur `main`
+- [ ] Lint ok (`pre-commit run --all-files`)
+- [ ] Tests locaux ok (`pytest -q`)
+- [ ] Portée limitée et claire
+- [ ] Doc/API impactée mise à jour si besoin
+
+## Notes
+<!-- Contexte, risques, rollback -->
